@@ -189,19 +189,17 @@ impl Database {
             .sort(doc! { "created_at": -1 })
             .limit(limit)
             .build();
-        let mut cursor = self
-            .files()
+        let col: Collection<bson::Document> = self.db.collection("files");
+        let mut cursor = col
             .find(doc! {})
             .with_options(opts)
             .await
             .map_err(|e| FfError::Database(e.to_string()))?;
         let mut out = Vec::new();
-        while let Some(f) = cursor
-            .try_next()
-            .await
-            .map_err(|e| FfError::Database(e.to_string()))?
-        {
-            out.push(f);
+        while let Ok(Some(d)) = cursor.try_next().await {
+            if let Ok(rec) = bson::from_document::<FileRecord>(d) {
+                out.push(rec);
+            }
         }
         Ok(out)
     }
