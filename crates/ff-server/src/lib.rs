@@ -63,6 +63,7 @@ async fn list_files_handler(State(state): State<AppState>) -> impl IntoResponse 
                 "mime_type": f.mime_type,
                 "download_url": format!("{base}/f/{}/{}", f.hash, url_name),
                 "stream_url": format!("{base}/watch/f/{}/{}", f.hash, url_name),
+                "created_at": f.created_at.timestamp(),
             })
         })
         .collect();
