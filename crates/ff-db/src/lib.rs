@@ -199,23 +199,30 @@ impl Database {
         while let Ok(Some(d)) = cursor.try_next().await {
             if let Ok(rec) = bson::from_document::<FileRecord>(d.clone()) {
                 out.push(rec);
-            } else if let Ok(hash) = d.get_str("_id") {
-                let file_name = d.get_str("file_name").unwrap_or("File").to_string();
-                let file_size = d.get_i64("file_size").map(|v| v.max(0) as u64).unwrap_or(0);
-                let mime_type = d.get_str("mime_type").unwrap_or("application/octet-stream").to_string();
-                let msg_id = d.get_i32("message_id").unwrap_or(0);
-                out.push(FileRecord {
-                    hash: hash.to_string(),
-                    file_unique_id: hash.to_string(),
-                    public_hash: hash.to_string(),
-                    canonical_message_id: msg_id,
-                    message_id: msg_id,
-                    file_name,
-                    file_size,
-                    mime_type,
-                    owner_id: 0,
-                    created_at: Utc::now(),
-                });
+            } else {
+                let hash = d
+                    .get_str("_id")
+                    .map(String::from)
+                    .or_else(|_| d.get_str("public_hash").map(String::from))
+                    .or_else(|_| d.get_object_id("_id").map(|o| o.to_hex()));
+                if let Ok(hash) = hash {
+                    let file_name = d.get_str("file_name").unwrap_or("File").to_string();
+                    let file_size = d.get_i64("file_size").map(|v| v.max(0) as u64).unwrap_or(0);
+                    let mime_type = d.get_str("mime_type").unwrap_or("application/octet-stream").to_string();
+                    let msg_id = d.get_i32("message_id").unwrap_or(0);
+                    out.push(FileRecord {
+                        hash: hash.clone(),
+                        file_unique_id: hash.clone(),
+                        public_hash: hash,
+                        canonical_message_id: msg_id,
+                        message_id: msg_id,
+                        file_name,
+                        file_size,
+                        mime_type,
+                        owner_id: 0,
+                        created_at: Utc::now(),
+                    });
+                }
             }
         }
         Ok(out)
