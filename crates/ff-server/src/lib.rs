@@ -23,6 +23,7 @@ pub struct AppState {
 pub fn build_router(state: AppState) -> Router {
     let mut router = Router::new()
         .route("/health", get(health_handler))
+        .route("/api/files", get(list_files_handler))
         .route("/dl/{hash}", get(download_handler))
         .route("/f/{hash}", get(download_handler))
         .route("/f/{hash}/{_name}", get(download_handler_with_name))
@@ -46,6 +47,26 @@ async fn health_handler(State(state): State<AppState>) -> impl IntoResponse {
         "service": "FlashFile-Rust",
         "tg_clients": state.tg_pool.client_count(),
     }))
+}
+
+async fn list_files_handler(State(state): State<AppState>) -> impl IntoResponse {
+    let base = state.config.base_url();
+    let files = state.db.list_files(50).await.unwrap_or_default();
+    let items: Vec<_> = files
+        .into_iter()
+        .map(|f| {
+            let url_name = f.file_name.replace(' ', "%20").replace('&', "%26");
+            json!({
+                "hash": f.hash,
+                "file_name": f.file_name,
+                "file_size": f.file_size,
+                "mime_type": f.mime_type,
+                "download_url": format!("{base}/f/{}/{}", f.hash, url_name),
+                "stream_url": format!("{base}/watch/f/{}/{}", f.hash, url_name),
+            })
+        })
+        .collect();
+    Json(json!({ "files": items }))
 }
 
 async fn download_handler(

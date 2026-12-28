@@ -183,6 +183,29 @@ impl Database {
         Ok(())
     }
 
+    pub async fn list_files(&self, limit: i64) -> Result<Vec<FileRecord>> {
+        use futures::TryStreamExt;
+        let opts = mongodb::options::FindOptions::builder()
+            .sort(doc! { "created_at": -1 })
+            .limit(limit)
+            .build();
+        let mut cursor = self
+            .files()
+            .find(doc! {})
+            .with_options(opts)
+            .await
+            .map_err(|e| FfError::Database(e.to_string()))?;
+        let mut out = Vec::new();
+        while let Some(f) = cursor
+            .try_next()
+            .await
+            .map_err(|e| FfError::Database(e.to_string()))?
+        {
+            out.push(f);
+        }
+        Ok(out)
+    }
+
     pub async fn list_authorized(&self) -> Result<Vec<i64>> {
         use futures::TryStreamExt;
         let col: Collection<bson::Document> = self.db.collection("authorized_users");

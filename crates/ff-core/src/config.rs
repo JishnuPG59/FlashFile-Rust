@@ -20,6 +20,7 @@ pub struct Config {
     pub token_timeout: u64,
     pub shortener_api: Option<String>,
     pub shortener_site: Option<String>,
+    pub tmdb_api_key: Option<String>,
     pub max_concurrent_streams_per_client: usize,
     pub chunk_size: usize,
 }
@@ -62,6 +63,7 @@ impl Config {
         let token_timeout = env_parse::<u64>("TOKEN_TIMEOUT").unwrap_or(0);
         let shortener_api = env::var("SHORTENER_API").ok().filter(|s| !s.is_empty());
         let shortener_site = env::var("SHORTENER_SITE").ok().filter(|s| !s.is_empty());
+        let tmdb_api_key = env::var("TMDB_API_KEY").ok().filter(|s| !s.is_empty());
 
         Ok(Self {
             api_id,
@@ -80,6 +82,7 @@ impl Config {
             token_timeout,
             shortener_api,
             shortener_site,
+            tmdb_api_key,
             max_concurrent_streams_per_client: 8,
             chunk_size: 512 * 1024, // 512 KB bounded chunks for < 5 MB RAM/stream
         })
