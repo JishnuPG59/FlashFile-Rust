@@ -360,10 +360,13 @@ async fn handle_media(
         button::url("▶️ Stream Online", watch_url.clone()),
     ]]);
     if let Err(e) = msg
-        .reply(InputMessage::html(reply).reply_markup(&markup))
+        .reply(InputMessage::html(reply.clone()).reply_markup(&markup))
         .await
     {
-        error!("Failed to send file link reply: {e}");
+        error!("Failed to send file link reply with buttons ({e}), retrying without buttons");
+        if let Err(e2) = msg.reply(InputMessage::html(reply)).await {
+            error!("Failed to send fallback file link reply: {e2}");
+        }
     }
 }
 
